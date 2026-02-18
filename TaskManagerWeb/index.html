@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===== APP SHELL ===== -->
+  <div class="app">
+
+    <!-- Header -->
+    <header class="header">
+      <h1 class="header__title">My Tasks</h1>
+      <button class="btn btn--icon btn--primary" id="btn-add-task" aria-label="Add task">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="16"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        <span>Add Task</span>
+      </button>
+    </header>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat__value stat__value--blue" id="stat-active">0</span>
+        <span class="stat__label">Active</span>
+      </div>
+      <div class="stat__divider"></div>
+      <div class="stat">
+        <span class="stat__value stat__value--green" id="stat-done">0</span>
+        <span class="stat__label">Done</span>
+      </div>
+      <div class="stat__divider"></div>
+      <div class="stat">
+        <span class="stat__value stat__value--red" id="stat-overdue">0</span>
+        <span class="stat__label">Overdue</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: search + filters + sort -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="search-input" id="search-input" type="search" placeholder="Search tasks…" />
+      </div>
+
+      <div class="toolbar__row">
+        <div class="filter-chips" id="filter-chips">
+          <button class="chip chip--active" data-filter="all">All</button>
+          <button class="chip" data-filter="active">Active</button>
+          <button class="chip" data-filter="completed">Completed</button>
+          <button class="chip" data-filter="overdue">Overdue</button>
+        </div>
+
+        <div class="sort-wrap">
+          <label class="sort-label" for="sort-select">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/>
+              <line x1="3" y1="18" x2="9" y2="18"/>
+            </svg>
+          </label>
+          <select class="sort-select" id="sort-select">
+            <option value="createdDate">Date Created</option>
+            <option value="dueDate">Due Date</option>
+            <option value="priority">Priority</option>
+            <option value="title">Title</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Task List -->
+    <main class="task-list" id="task-list"></main>
+
+    <!-- Empty state -->
+    <div class="empty-state hidden" id="empty-state">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      <p id="empty-message">No tasks yet</p>
+      <button class="btn btn--primary" id="btn-empty-add">Add Your First Task</button>
+    </div>
+
+    <!-- Clear completed button (footer) -->
+    <footer class="app-footer hidden" id="app-footer">
+      <button class="btn btn--ghost btn--danger" id="btn-clear-done">
+        Clear completed (<span id="footer-done-count">0</span>)
+      </button>
+    </footer>
+  </div>
+
+  <!-- ===== ADD / EDIT MODAL ===== -->
+  <div class="modal-overlay hidden" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title" id="modal-title">New Task</h2>
+        <button class="btn btn--icon btn--ghost modal__close" id="modal-close" aria-label="Close">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="modal__form" id="task-form" novalidate>
+        <input type="hidden" id="task-id" />
+
+        <div class="form-group">
+          <label class="form-label" for="task-title">Title <span class="required">*</span></label>
+          <input class="form-input" id="task-title" type="text" placeholder="What needs to be done?" required />
+          <span class="form-error hidden" id="title-error">Title is required</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="task-desc">Description</label>
+          <textarea class="form-input form-textarea" id="task-desc" placeholder="Add details…" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <div class="priority-group" id="priority-group">
+            <label class="priority-option">
+              <input type="radio" name="priority" value="low" />
+              <span class="priority-pill priority-pill--low">Low</span>
+            </label>
+            <label class="priority-option">
+              <input type="radio" name="priority" value="medium" checked />
+              <span class="priority-pill priority-pill--medium">Medium</span>
+            </label>
+            <label class="priority-option">
+              <input type="radio" name="priority" value="high" />
+              <span class="priority-pill priority-pill--high">High</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label form-label--row">
+            <span>Due Date</span>
+            <label class="toggle">
+              <input type="checkbox" id="has-due-date" />
+              <span class="toggle__track"></span>
+            </label>
+          </label>
+          <input class="form-input hidden" id="task-due-date" type="datetime-local" />
+        </div>
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" id="modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="modal-submit">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== DETAIL MODAL ===== -->
+  <div class="modal-overlay hidden" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title" id="detail-title">Task Detail</h2>
+        <button class="btn btn--icon btn--ghost modal__close" id="detail-close" aria-label="Close">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-body" id="detail-body"></div>
+
+      <div class="modal__actions modal__actions--detail">
+        <button class="btn btn--ghost btn--danger" id="detail-delete">Delete</button>
+        <div class="detail-right-actions">
+          <button class="btn btn--ghost" id="detail-toggle-complete"></button>
+          <button class="btn btn--primary" id="detail-edit">Edit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONFIRM DIALOG ===== -->
+  <div class="modal-overlay hidden" id="confirm-overlay" role="dialog" aria-modal="true">
+    <div class="modal modal--sm">
+      <div class="modal__header">
+        <h2 class="modal__title" id="confirm-title">Confirm</h2>
+      </div>
+      <p class="confirm-message" id="confirm-message"></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="confirm-cancel">Cancel</button>
+        <button class="btn btn--danger" id="confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
